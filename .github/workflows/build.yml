@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Xcode seç
         run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
@@ -39,7 +39,7 @@ jobs:
           zip -qry Gunum.ipa Payload
 
       - name: IPA'yı yükle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Gunum-ipa
           path: Gunum.ipa
