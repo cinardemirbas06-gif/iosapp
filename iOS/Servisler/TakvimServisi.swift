@@ -51,6 +51,22 @@ final class TakvimServisi {
             }
     }
 
+    /// Ay görünümü için: gün başı → etkinlikler (çok günlü etkinlikler her güne yazılır).
+    func ayinEtkinlikleri(_ ay: Date) -> [Date: [TakvimEtkinligi]] {
+        let bas = ay.ayBasi
+        let bit = bas.ayEkle(1)
+        var sonuc: [Date: [TakvimEtkinligi]] = [:]
+        for e in etkinlikler(baslangic: bas, bitis: bit) {
+            var gun = max(e.baslangic, bas).gunBasi
+            let son = min(e.bitis.addingTimeInterval(-1), bit.addingTimeInterval(-1))
+            while gun <= son {
+                sonuc[gun, default: []].append(e)
+                gun = gun.gunEkle(1)
+            }
+        }
+        return sonuc
+    }
+
     func gununEtkinlikleri(_ gun: Date) -> [TakvimEtkinligi] {
         let bas = Calendar.current.startOfDay(for: gun)
         let bit = Calendar.current.date(byAdding: .day, value: 1, to: bas) ?? bas

@@ -1,6 +1,6 @@
 # Günüm — iPhone + Apple Watch
 
-Dersler, antrenman ve takvim etkinlikleri tek yerde.
+Günüm web sayfasının yerel (SwiftUI) sürümü: görevler, dersler, antrenman, takvim ve daha fazlası tek yerde.
 
 ## Kurulum (Mac'te)
 
@@ -17,38 +17,53 @@ open Gunum.xcodeproj
 
    Sonra `xcodegen generate` komutunu yeniden çalıştır.
 2. Xcode'da üç hedefin her birinde (Gunum, GunumWatch, GunumWidget) **Signing & Capabilities → Team** alanından takımını seç.
-3. `Gunum` şemasını iPhone'a, `GunumWatch` şemasını eşleşmiş saate çalıştır.
+3. `Gunum` şemasını iPhone'a ya da simülatöre, `GunumWatch` şemasını eşleşmiş saate çalıştır.
 
 Gereksinimler: Xcode 15+, iOS 17+, watchOS 10+.
+
+## Ekranlar (web sayfasıyla karşılaştırma)
+
+| Web | iPhone uygulaması |
+|---|---|
+| Bugün: selamlama, sıradaki, yapılacaklar, yaklaşanlar, günün akışı (ders çakışması uyarısı), alışkanlıklar, spor & beslenme özeti, günün notu | **Bugün** — aynısı |
+| Görevler: gecikmiş / bugün / yarın / daha sonra / tamamlanan | **Görevler** — aynısı; kaydırarak sil / yarına ertele |
+| Spor: Kayıt, Geçmiş, Beslenme, İlerleme, Program, hareket kütüphanesi | **Spor** — aynısı; geçmiş CSV olarak paylaşılır, grafikler Swift Charts ile |
+| Daha → Takvim (ay görünümü) | **Takvim** sekmesi — iPhone takvimi (EventKit) |
+| Daha → Okul, Projeler, Alışkanlıklar, Harcamalar, Araba | **Daha** — aynısı |
+| Önemli mailler (Gmail) | Yok (aşağıya bak) |
+| Asistan | Yok (aşağıya bak) |
+
+**Google Takvim:** iPhone Ayarlar → Takvim → Hesaplar'dan Google hesabını eklersen etkinlikler uygulamaya da gelir.
 
 ## Yapı
 
 | Klasör | Hedef | İçerik |
 |---|---|---|
 | `Shared/` | üçü de | Gün/saat yardımcıları, saate giden program kopyası (Codable), App Group deposu |
-| `iOS/` | iPhone | SwiftData modelleri, 4 sekme, WatchConnectivity, EventKit |
-| `Watch/` | Saat | Tek ekran, antrenman oturumu (HealthKit), WatchConnectivity |
-| `Widget/` | Saat komplikasyonu | Sıradaki ders (dikdörtgen, daire, köşe, satır) |
+| `iOS/Models` | iPhone | SwiftData modelleri, planlama mantığı (günün akışı, çakışma, seri, yaklaşanlar) |
+| `iOS/Bugun`, `Gorevler`, `Spor`, `Takvim`, `Daha` | iPhone | Sekmeler |
+| `iOS/Ortak` | iPhone | Kart, rozet, onay kutusu gibi ortak bileşenler |
+| `Watch/` | Saat | Tek ekran, antrenman oturumu (HealthKit) |
+| `Widget/` | Saat komplikasyonu | Sıradaki ders |
 
 ## Veri akışı
 
 ```
 iPhone (SwiftData, asıl veri)
-  │  updateApplicationContext: dersler + antrenman programı (JSON)
+  │  updateApplicationContext: ders saatleri + antrenman programı + 14 günlük "plandan farklı" günler
   ▼
-Saat ──► App Group (UserDefaults) ──► Komplikasyon (WidgetKit)
+Saat ──► App Group ──► Komplikasyon
   │
-  │  transferUserInfo: biten antrenman (hareket, yapılan set, tekrar, ağırlık)
+  │  transferUserInfo: biten antrenman → her tamamlanan set bir SetKaydi olur
   ▼
-iPhone → AntrenmanKaydi (Geçmiş sekmesi)
-Saat → HealthKit (geleneksel kuvvet antrenmanı olarak Sağlık'a)
+iPhone → Spor › Geçmiş   ·   Saat → Sağlık (kuvvet antrenmanı)
 ```
 
-- Saatler, gece yarısından itibaren dakika olarak saklanır (09:30 = 570). Günler 1 = Pazartesi … 7 = Pazar şeklindedir.
-- Saatte SwiftData yok. Saat, iPhone'un gönderdiği programın salt okunur kopyasıyla çalışır. Asıl veri tek yerde (iPhone) durduğu için çakışma olmaz.
+## Taşınmayanlar ve sınırlar
 
-## Bilinen sınırlar
-
-- Antrenman kayıtları hareket başına tutulur. Setler ayrı ayrı (farklı ağırlıklarla) kaydedilmez.
+- **Gmail ve Asistan:** Web sayfası bunları claude.ai bağlayıcıları üzerinden çalıştırıyor. Yerel uygulamada bu altyapı olmadığı için eklenmedi.
+- **Hareket fotoğrafları:** Kütüphanedeki yapılış açıklamaları ve kas eşleşmeleri taşındı; fotoğraflar taşınmadı.
+- **Haftalık PDF raporu ve Excel:** Geçmiş yalnızca CSV olarak paylaşılıyor (Excel ve Numbers açar).
+- **Web sayfasındaki mevcut veriler** (program, set kayıtları, dersler…) uygulamaya kendiliğinden gelmez.
 - Saatte antrenman sürerken uygulama kapanıp yeniden açılırsa oturum geri yüklenmez.
 - XcodeGen saat uygulamasını iPhone uygulamasına gömmezse Xcode'da kendin ekle: `Gunum` hedefi → Build Phases → *Embed Watch Content* → `GunumWatch.app`.

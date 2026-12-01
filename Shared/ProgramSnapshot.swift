@@ -27,9 +27,18 @@ struct AntrenmanGunuDTO: Codable, Hashable, Identifiable {
     var hareketler: [HareketDTO]
 }
 
+/// Belirli bir günün plandan farklı olması (off ya da başka bir günün antrenmanı).
+struct GunDegisikligiDTO: Codable, Hashable {
+    var tarih: Date
+    var off: Bool
+    var kaynakGun: Int
+    var saat: Int
+}
+
 struct ProgramSnapshot: Codable, Equatable {
     var dersler: [DersDTO] = []
     var antrenmanlar: [AntrenmanGunuDTO] = []
+    var degisiklikler: [GunDegisikligiDTO]? = nil
     var guncelleme: Date = .distantPast
 }
 
@@ -44,6 +53,13 @@ struct DersOlayi: Hashable {
 
 extension ProgramSnapshot {
     func bugunkuAntrenman(_ tarih: Date = Date()) -> AntrenmanGunuDTO? {
+        if let d = degisiklikler?.first(where: { Calendar.current.isDate($0.tarih, inSameDayAs: tarih) }) {
+            if d.off { return nil }
+            if var plan = antrenmanlar.first(where: { $0.gun == d.kaynakGun }) {
+                plan.saat = d.saat
+                return plan
+            }
+        }
         let g = HaftaGunu.gun(of: tarih)
         return antrenmanlar.first { $0.gun == g }
     }

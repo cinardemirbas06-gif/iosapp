@@ -7,7 +7,7 @@ struct GunumApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: Ders.self, AntrenmanGunu.self, PlanHareket.self, AntrenmanKaydi.self)
+            container = try ModelContainer(for: Schema(Modeller.tumu))
         } catch {
             fatalError("Veri deposu açılamadı: \(error)")
         }
@@ -18,24 +18,37 @@ struct GunumApp: App {
         WindowGroup {
             AnaSekmeView()
                 .environment(\.locale, Bicim.tr)
+                .tint(Renkler.gun)
         }
         .modelContainer(container)
     }
 }
 
+enum Sekme: String {
+    case bugun, gorevler, spor, takvim, daha
+}
+
 struct AnaSekmeView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("sekme") private var sekme: Sekme = .bugun
 
     var body: some View {
-        TabView {
-            BugunView()
+        TabView(selection: $sekme) {
+            BugunView(sekme: $sekme)
                 .tabItem { Label("Bugün", systemImage: "sun.max") }
-            DerslerView()
-                .tabItem { Label("Dersler", systemImage: "book") }
-            AntrenmanView()
-                .tabItem { Label("Antrenman", systemImage: "figure.strengthtraining.traditional") }
+                .tag(Sekme.bugun)
+            GorevlerView()
+                .tabItem { Label("Görevler", systemImage: "checklist") }
+                .tag(Sekme.gorevler)
+            SporView()
+                .tabItem { Label("Spor", systemImage: "dumbbell") }
+                .tag(Sekme.spor)
             TakvimView()
                 .tabItem { Label("Takvim", systemImage: "calendar") }
+                .tag(Sekme.takvim)
+            DahaView()
+                .tabItem { Label("Daha", systemImage: "square.grid.2x2") }
+                .tag(Sekme.daha)
         }
         .onChange(of: scenePhase) { _, yeni in
             if yeni == .active { PhoneBaglanti.shared.programiGonder() }
@@ -45,5 +58,5 @@ struct AnaSekmeView: View {
 
 #Preview {
     AnaSekmeView()
-        .modelContainer(for: [Ders.self, AntrenmanGunu.self, PlanHareket.self, AntrenmanKaydi.self], inMemory: true)
+        .modelContainer(for: Modeller.tumu, inMemory: true)
 }

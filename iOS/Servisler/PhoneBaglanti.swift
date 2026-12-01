@@ -29,10 +29,14 @@ final class PhoneBaglanti: NSObject, WCSessionDelegate {
         guard oturum.activationState == .activated, oturum.isPaired, oturum.isWatchAppInstalled else { return }
 
         let ctx = container.mainContext
-        let dersler = (try? ctx.fetch(FetchDescriptor<Ders>())) ?? []
+        let dersSaatleri = (try? ctx.fetch(FetchDescriptor<DersSaati>())) ?? []
         let antrenmanlar = (try? ctx.fetch(FetchDescriptor<AntrenmanGunu>())) ?? []
-        let program = ProgramSnapshot(dersler: dersler.map(\.dto),
+        let bugun = Date().gunBasi
+        let degisiklikler = ((try? ctx.fetch(FetchDescriptor<GunDegisikligi>())) ?? [])
+            .filter { $0.tarih >= bugun && $0.tarih < bugun.gunEkle(14) }
+        let program = ProgramSnapshot(dersler: dersSaatleri.compactMap(\.dto),
                                       antrenmanlar: antrenmanlar.map(\.dto),
+                                      degisiklikler: degisiklikler.map(\.dto),
                                       guncelleme: Date())
         guard let veri = try? JSONEncoder().encode(program) else { return }
         do {
@@ -45,10 +49,15 @@ final class PhoneBaglanti: NSObject, WCSessionDelegate {
     @MainActor
     private func kaydet(_ antrenman: TamamlananAntrenman) {
         guard let ctx = container?.mainContext else { return }
+        let gun = antrenman.bitis.gunBasi
+        let mevcut = (try? ctx.fetch(FetchDescriptor<SetKaydi>(predicate: #Predicate { $0.tarih == gun }))) ?? []
         for h in antrenman.hareketler where h.tamamlananSet > 0 {
-            ctx.insert(AntrenmanKaydi(tarih: antrenman.bitis, hareket: h.ad,
-                                      setSayisi: h.tamamlananSet, tekrar: h.tekrar,
-                                      agirlik: h.agirlik, kaynak: "Apple Watch"))
+            let baslangicSira = (mevcut.filter { $0.hareket == h.ad }.map(\.sira).max() ?? -1) + 1
+            for i in 0..<h.tamamlananSet {
+                ctx.insert(SetKaydi(tarih: gun, hareket: h.ad, sira: baslangicSira + i,
+                                    kg: h.agirlik > 0 ? h.agirlik : nil, tekrar: h.tekrar,
+                                    antrenman: antrenman.bolge, kaynak: "Apple Watch"))
+            }
         }
         try? ctx.save()
     }

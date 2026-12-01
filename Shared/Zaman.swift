@@ -55,10 +55,63 @@ enum Saat {
     }
 }
 
+extension Date {
+    var gunBasi: Date { Calendar.current.startOfDay(for: self) }
+
+    func gunEkle(_ n: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: n, to: self) ?? self
+    }
+
+    /// Bu tarihten hedefe kaç gün var (gün başlarına göre; geçmişse negatif).
+    func gunFarki(_ hedef: Date) -> Int {
+        Calendar.current.dateComponents([.day], from: gunBasi, to: hedef.gunBasi).day ?? 0
+    }
+
+    /// Haftanın pazartesisi.
+    var haftaBasi: Date { gunBasi.gunEkle(-(HaftaGunu.gun(of: self) - 1)) }
+
+    var ayBasi: Date {
+        Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: self)) ?? gunBasi
+    }
+
+    func ayEkle(_ n: Int) -> Date {
+        Calendar.current.date(byAdding: .month, value: n, to: self) ?? self
+    }
+}
+
 enum Bicim {
     static let tr = Locale(identifier: "tr_TR")
 
-    static func agirlik(_ kg: Double) -> String {
-        kg.formatted(.number.precision(.fractionLength(0...1)).locale(tr))
+    static func sayi(_ d: Double) -> String {
+        d.formatted(.number.precision(.fractionLength(0...1)).locale(tr))
+    }
+
+    static func agirlik(_ kg: Double) -> String { sayi(kg) }
+
+    static func para(_ d: Double) -> String {
+        "₺" + d.formatted(.number.precision(.fractionLength(0...2)).locale(tr))
+    }
+
+    /// "5 Ara"
+    static func kisaTarih(_ d: Date) -> String {
+        d.formatted(.dateTime.day().month(.abbreviated).locale(tr))
+    }
+
+    /// "5 Aralık Cuma"
+    static func uzunTarih(_ d: Date) -> String {
+        d.formatted(.dateTime.day().month(.wide).weekday(.wide).locale(tr))
+    }
+
+    /// "Aralık 2026"
+    static func ayYil(_ d: Date) -> String {
+        d.formatted(.dateTime.month(.wide).year().locale(tr))
+    }
+
+    /// "Bugün", "Yarın", "5 gün", "2 gün geçti"
+    static func geriSayim(_ n: Int) -> String {
+        if n < 0 { return "\(-n) gün geçti" }
+        if n == 0 { return "Bugün" }
+        if n == 1 { return "Yarın" }
+        return "\(n) gün"
     }
 }
